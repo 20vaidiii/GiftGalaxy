@@ -12,9 +12,6 @@ import contactRoutes from './routes/contactRoutes.js'
 const app = express()
 const PORT = process.env.PORT || 5001
 
-// Connect MongoDB
-connectDB()
-
 // Middleware
 const allowedOrigins = [
   process.env.CLIENT_URL,
@@ -42,6 +39,20 @@ app.use(
 )
 app.use(express.json())
 
+// Ensure MongoDB connection before handling API requests (serverless-safe)
+app.use(async (req, res, next) => {
+  if (req.path === '/api/health') return next()
+  try {
+    await connectDB()
+    next()
+  } catch (error) {
+    return res.status(503).json({
+      message: 'Database connection unavailable',
+      error: process.env.NODE_ENV === 'production' ? undefined : error.message,
+    })
+  }
+})
+
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'GiftGalaxy API' })
@@ -68,6 +79,11 @@ app.use((err, _req, res, _next) => {
   })
 })
 
-app.listen(PORT, () => {
-  console.log(`GiftGalaxy backend running on http://localhost:${PORT}`)
-})
+if (!process.env.VERCEL) {
+  connectDB().catch(() => process.exit(1))
+  app.listen(PORT, () => {
+    console.log(`GiftGalaxy backend running on http://localhost:${PORT}`)
+  })
+}
+
+export default app
