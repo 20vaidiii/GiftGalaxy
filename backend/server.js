@@ -18,6 +18,7 @@ connectDB()
 // Middleware
 const allowedOrigins = [
   process.env.CLIENT_URL,
+  'https://giftgalaxy-mu.vercel.app',
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',
@@ -27,7 +28,11 @@ const allowedOrigins = [
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/giftgalaxy.*\.vercel\.app$/.test(origin)
+      ) {
         return callback(null, true)
       }
       return callback(null, false)
